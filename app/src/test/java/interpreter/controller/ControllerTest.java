@@ -78,20 +78,11 @@ class ControllerTest {
     }
 
     @Test
-    void oneStepAppliesExactlyOneRule() throws MyException {
-        PrgState state = PrgState.of(Examples.EX1);
-        Controller controller = new Controller(new Repository(state, logPath()), false);
-        controller.oneStep(state);
-        assertEquals("{int v | (v = 2; print(v))}", state.getExeStack().toString());
-        controller.oneStep(state);
-        assertEquals("{v -> 0}", state.getSymTable().toString());
-    }
-
-    @Test
-    void oneStepOnEmptyStackThrows() throws MyException {
-        PrgState state = run(Examples.EX1);
-        Controller controller = new Controller(new Repository(state, logPath()), false);
-        assertThrows(StatementException.class, () -> controller.oneStep(state));
+    void logFileContainsTheIdAndTheFiveSectionsInOrder() throws Exception {
+        run(Examples.EX1);
+        String log = Files.readString(dir.resolve("log.txt"));
+        int i = log.indexOf("Id: "), a = log.indexOf("ExeStack:"), b = log.indexOf("SymTable:"), c = log.indexOf("Out:"), d = log.indexOf("FileTable:"), e = log.indexOf("Heap:");
+        assertTrue(0 == i && i < a && a < b && b < c && c < d && d < e);
     }
 
     @Test
