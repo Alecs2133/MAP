@@ -8,7 +8,7 @@ import interpreter.model.PrgState;
 import interpreter.model.stmt.IStmt;
 import interpreter.model.value.BoolValue;
 import interpreter.model.value.IntValue;
-import interpreter.repository.RepositoryTest;
+import interpreter.repository.Repository;
 import interpreter.view.Examples;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -37,7 +37,7 @@ class ControllerTest {
 
     private PrgState run(IStmt program) throws MyException {
         PrgState state = PrgState.of(program);
-        new Controller(new RepositoryTest(state, logPath()), false).allStep();   // display off
+        new Controller(new Repository(state, logPath()), false).allStep();
         return state;
     }
 
