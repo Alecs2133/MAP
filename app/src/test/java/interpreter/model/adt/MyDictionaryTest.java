@@ -65,4 +65,16 @@ class MyDictionaryTest {
         dict.put("b", 3);
         assertEquals(1, copy.size());
     }
+
+    @Test
+    void copyHasTheSameEntriesButIsIndependent() throws ADTException {
+        dict.put("a", 2);
+        IDictionary<String, Integer> copy = dict.copy();
+        assertNotSame(dict, copy);
+        assertEquals(dict.toMap(), copy.toMap());
+        copy.update("a", 5);
+        copy.put("b", 3);
+        assertEquals(2, dict.lookup("a"));
+        assertFalse(dict.isDefined("b"));
+    }
 }
