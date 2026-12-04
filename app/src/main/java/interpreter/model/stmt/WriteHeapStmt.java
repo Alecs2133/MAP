@@ -7,9 +7,11 @@ import interpreter.model.exp.IExp;
 import interpreter.model.value.IValue;
 import interpreter.model.value.RefValue;
 
+import java.util.Optional;
+
 public record WriteHeapStmt(String varName, IExp exp) implements IStmt {
     @Override
-    public PrgState execute(PrgState state) throws MyException {
+    public Optional<PrgState> execute(PrgState state) throws MyException {
         var symTable = state.getSymTable();
         var heap = state.getHeap();
         if (!symTable.isDefined(varName))
@@ -22,7 +24,7 @@ public record WriteHeapStmt(String varName, IExp exp) implements IStmt {
         if (!value.getType().equals(ref.locationType()))
             throw new StatementException("wH: " + exp + " has type " + value.getType() + ", expected " + ref.locationType());
         heap.update(ref.address(), value);
-        return state;
+        return Optional.empty();
     }
 
     @Override public String toString() { return "wH(" + varName + ", " + exp + ")"; }
