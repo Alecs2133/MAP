@@ -172,4 +172,10 @@ class ControllerTest {
         PrgState s = run(Examples.EX10);
         assertEquals("{4, 3, 2, 1, 0}", s.getOut().toString());
     }
+
+    @Test
+    void exampleLabA4() {
+        var ex = assertThrows(StatementException.class, () -> run(Examples.EX_LAB_A4));
+        assertEquals("new: a is not a reference", ex.getMessage());
+    }
 }

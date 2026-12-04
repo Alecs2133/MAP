@@ -133,6 +133,9 @@ public final class Examples {
                                             new VarExp("v"), new ValueExp(new IntValue(1)))))),
                             new PrintStmt(new VarExp("v")))));
 
-    // Ex1–Ex10 first, so that option N of the menu is ExN and writes logN.txt
-    public static final List<IStmt> ALL = List.of(EX1, EX2, EX3, EX4, EX5, EX6, EX7, EX8, EX9, EX10, TYPE_ERROR, EX_LAB);
+    public static final IStmt EX_LAB_A4 = new CompStmt(new VarDeclStmt("a", new IntType()),
+            new CompStmt(new NewStmt("a", new ValueExp(new IntValue(2))),
+                    new PrintStmt(new VarExp("a"))));
+
+    public static final List<IStmt> ALL = List.of(EX1, EX2, EX3, EX4, EX5, EX6, EX7, EX8, EX9, EX10, TYPE_ERROR, EX_LAB, EX_LAB_A4);
 }
