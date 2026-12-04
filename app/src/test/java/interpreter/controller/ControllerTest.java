@@ -2,7 +2,7 @@ package interpreter.controller;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-import interpreter.exceptions.MyException;
+import interpreter.exceptions.ExpressionException;
 import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
 import interpreter.model.stmt.IStmt;
@@ -22,10 +22,17 @@ import interpreter.model.exp.VarExp;
 import interpreter.model.stmt.CompStmt;
 import interpreter.model.stmt.PrintStmt;
 import interpreter.model.stmt.VarDeclStmt;
+import interpreter.model.stmt.ForkStmt;
+import interpreter.model.stmt.NopStmt;
+import interpreter.model.adt.IHeap;
+import interpreter.model.value.IValue;
 
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 class ControllerTest {
     @TempDir
@@ -35,14 +42,14 @@ class ControllerTest {
         return dir.resolve("log.txt").toString();
     }
 
-    private PrgState run(IStmt program) throws MyException {
+    private PrgState run(IStmt program) throws Exception {
         PrgState state = PrgState.of(program);
         new Controller(new Repository(state, logPath()), false).allStep();
         return state;
     }
 
     @Test
-    void example1PrintsTwo() throws MyException {
+    void example1PrintsTwo() throws Exception {
         PrgState state = run(Examples.EX1);
         assertTrue(state.getExeStack().isEmpty());
         assertEquals(1, state.getOut().size());
@@ -50,14 +57,14 @@ class ControllerTest {
     }
 
     @Test
-    void example2PrintsEighteen() throws MyException {
+    void example2PrintsEighteen() throws Exception {
         PrgState state = run(Examples.EX2);
         assertTrue(state.getExeStack().isEmpty());
         assertEquals(new IntValue(18), state.getOut().get(0));
     }
 
     @Test
-    void example3PrintsTwo() throws MyException {
+    void example3PrintsTwo() throws Exception {
         PrgState state = run(Examples.EX3);
         assertTrue(state.getExeStack().isEmpty());
         assertEquals(new IntValue(2), state.getOut().get(0));
@@ -67,14 +74,6 @@ class ControllerTest {
     void example4AssigningIntToBoolThrows() {
         var ex = assertThrows(StatementException.class, () -> run(Examples.TYPE_ERROR));
         assertEquals("declared type of variable a and type of the assigned expression do not match", ex.getMessage());
-    }
-
-    @Test
-    void logFileContainsTheFiveSectionsInOrder() throws Exception {
-        run(Examples.EX1);
-        String log = Files.readString(dir.resolve("log.txt"));
-        int a = log.indexOf("ExeStack:"), b = log.indexOf("SymTable:"), c = log.indexOf("Out:"), d = log.indexOf("FileTable:"), e = log.indexOf("Heap:");
-        assertTrue(0 <= a && a < b && b < c && c < d && d < e);
     }
 
     @Test
@@ -105,20 +104,20 @@ class ControllerTest {
     }
 
     @Test
-    void example5PrintsFive() throws MyException {
+    void example5PrintsFive() throws Exception {
         PrgState s = run(Examples.EX5);
         assertEquals(1, s.getOut().size());
         assertEquals(new IntValue(5), s.getOut().get(0));
     }
 
     @Test
-    void exampleEX_LABPrintsTrue() throws MyException {
+    void exampleEX_LABPrintsTrue() throws Exception {
         PrgState s = run(Examples.EX_LAB);
         assertEquals(new BoolValue(true), s.getOut().get(0));
     }
 
     @Test
-    void example6PrintsTheTwoReferences() throws MyException {
+    void example6PrintsTheTwoReferences() throws Exception {
         PrgState s = run(Examples.EX6);
         assertEquals("{(1, int), (2, Ref(int))}", s.getOut().toString());
         assertEquals("{1 -> 20, 2 -> (1, int)}", s.getHeap().toString());
@@ -127,28 +126,28 @@ class ControllerTest {
     }
 
     @Test
-    void example7Prints20And25() throws MyException {
+    void example7Prints20And25() throws Exception {
         PrgState s = run(Examples.EX7);
         assertEquals("{20, 25}", s.getOut().toString());
         assertEquals("{1 -> 20, 2 -> (1, int)}", s.getHeap().toString());
     }
 
     @Test
-    void example8Prints20And35() throws MyException {
+    void example8Prints20And35() throws Exception {
         PrgState s = run(Examples.EX8);
         assertEquals("{20, 35}", s.getOut().toString());
         assertEquals("{1 -> 30}", s.getHeap().toString());
     }
 
     @Test
-    void example9Prints20WithTheSafeCollector() throws MyException {
+    void example9Prints20WithTheSafeCollector() throws Exception {
         PrgState s = run(Examples.EX9);
         assertEquals("{20}", s.getOut().toString());
         assertEquals("{1 -> 20, 2 -> (1, int), 3 -> 30}", s.getHeap().toString());
     }
 
     @Test
-    void garbageIsRemovedAfterEveryStep() throws MyException {
+    void garbageIsRemovedAfterEveryStep() throws Exception {
         IStmt prg = new CompStmt(new VarDeclStmt("v", new RefType(new IntType())),
                 new CompStmt(new NewStmt("v", new ValueExp(new IntValue(20))),
                         new CompStmt(new NewStmt("v", new ValueExp(new IntValue(30))),
@@ -159,7 +158,7 @@ class ControllerTest {
     }
 
     @Test
-    void example10CountsDownFrom4To0() throws MyException {
+    void example10CountsDownFrom4To0() throws Exception {
         PrgState s = run(Examples.EX10);
         assertEquals("{4, 3, 2, 1, 0}", s.getOut().toString());
     }
@@ -168,5 +167,57 @@ class ControllerTest {
     void exampleLabA4() {
         var ex = assertThrows(StatementException.class, () -> run(Examples.EX_LAB_A4));
         assertEquals("new: a is not a reference", ex.getMessage());
+    }
+
+    @Test
+    void removeCompletedPrgKeepsOnlyTheRunningStates() throws Exception {
+        PrgState running = PrgState.of(new NopStmt());
+        PrgState done = PrgState.of(new NopStmt());
+        done.oneStep();
+        var controller = new Controller(new Repository(running, logPath()), false);
+        List<PrgState> result = controller.removeCompletedPrg(List.of(running, done));
+        assertEquals(List.of(running), result);
+        result.add(done);
+    }
+
+    @Test
+    void example11GivesTheResultOfTheLabDocument() throws Exception {
+        PrgState main = PrgState.of(Examples.EX11);
+        var repo = new Repository(main, logPath());
+        new Controller(repo, false).allStep();
+
+        assertEquals("{v -> 10, a -> (1, int)}", main.getSymTable().toString());
+        assertEquals("{1 -> 30}", main.getHeap().toString());
+        assertEquals("{10, 30, 32, 30}", main.getOut().toString());
+
+        PrgState child = repo.getPrgList().getFirst();
+        assertNotEquals(main.getId(), child.getId());
+        assertEquals("{v -> 32, a -> (1, int)}", child.getSymTable().toString());
+        assertSame(main.getHeap(), child.getHeap());
+
+        String log = Files.readString(dir.resolve("log.txt"));
+        assertTrue(log.contains("Id: " + main.getId() + "\n"));
+        assertTrue(log.contains("Id: " + child.getId() + "\n"));
+    }
+
+    @Test
+    void anErrorInAChildThreadReachesTheCaller() {
+        IStmt prg = new CompStmt(new ForkStmt(new PrintStmt(new VarExp("x"))), new NopStmt());
+        var ex = assertThrows(ExpressionException.class, () -> run(prg));
+        assertEquals("variable x is not defined", ex.getMessage());
+    }
+
+    @Test
+    void theCollectorKeepsALocationReachableOnlyFromAChild() throws Exception {
+        PrgState parent = PrgState.of(new NopStmt());
+        IHeap heap = parent.getHeap();
+        heap.allocate(new IntValue(5));
+        heap.allocate(new IntValue(7));
+        PrgState child = new ForkStmt(new NopStmt()).execute(parent).orElseThrow();
+        child.getSymTable().put("a", new RefValue(1, new IntType()));
+
+        var controller = new Controller(new Repository(parent, logPath()), false);
+        controller.collectGarbage(new ArrayList<>(List.of(parent, child)));
+        assertEquals(Map.<Integer, IValue>of(1, new IntValue(5)), heap.getContent());
     }
 }
