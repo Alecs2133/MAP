@@ -220,4 +220,10 @@ class ControllerTest {
         controller.collectGarbage(new ArrayList<>(List.of(parent, child)));
         assertEquals(Map.<Integer, IValue>of(1, new IntValue(5)), heap.getContent());
     }
+
+    @Test
+    void Ex_Lab_A5_Test() throws Exception {
+        PrgState s = run(Examples.Ex_Lab_A5);
+        assertEquals("{1, 2}", s.getOut().toString());
+    }
 }

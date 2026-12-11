@@ -27,6 +27,7 @@ import interpreter.model.stmt.WhileStmt;
 import interpreter.model.stmt.WriteHeapStmt;
 import interpreter.model.type.RefType;
 import interpreter.model.stmt.ForkStmt;
+import jdk.jfr.ValueDescriptor;
 
 import java.util.List;
 
@@ -151,5 +152,15 @@ public final class Examples {
                                             new CompStmt(new PrintStmt(new VarExp("v")),
                                                     new PrintStmt(new ReadHeapExp(new VarExp("a")))))))));
 
-    public static final List<IStmt> ALL = List.of(EX1, EX2, EX3, EX4, EX5, EX6, EX7, EX8, EX9, EX10, TYPE_ERROR, EX_LAB, EX_LAB_A4, EX11);
+    // Ex_Lab_A5: int a; int b; a = 1; b = 1; fork(b = 2; print(b)); print(a);
+    public static final IStmt Ex_Lab_A5 = new CompStmt(new VarDeclStmt("a", new IntType()),
+            new CompStmt(new VarDeclStmt("b", new IntType()),
+                    new CompStmt(new AssignStmt("a", new ValueExp(new IntValue(1))),
+                            new CompStmt(new AssignStmt("b", new ValueExp(new IntValue(1))),
+                                    new CompStmt(new ForkStmt(
+                                            new CompStmt(new AssignStmt("b", new ValueExp(new IntValue(2))),
+                                                    new PrintStmt(new VarExp("b")))),
+                                            new PrintStmt(new VarExp("a")))))));
+
+    public static final List<IStmt> ALL = List.of(EX1, EX2, EX3, EX4, EX5, EX6, EX7, EX8, EX9, EX10, EX11, Ex_Lab_A5);
 }
